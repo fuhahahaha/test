@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kuu 診断">
+<title>Kuu — 髪と頭皮の診断</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;font-family:'Hiragino Mincho ProN','Hiragino Sans','Yu Gothic',sans-serif;background:#faf9f7;color:#1a1a1a;}
+.screen{display:none;min-height:100vh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);}
+.screen.active{display:block;}
+
+/* INTRO */
+.intro-wrap{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem 1.5rem;text-align:center;}
+.logo{font-size:52px;font-weight:300;letter-spacing:.25em;color:#1a1a1a;margin-bottom:6px;}
+.logo-sub{font-size:10px;letter-spacing:.3em;color:#888;margin-bottom:3rem;}
+.intro-divider{width:40px;height:1px;background:#c9a84c;margin:0 auto 2rem;}
+.intro-copy{font-size:15px;color:#555;line-height:2;margin-bottom:2.5rem;}
+.start-btn{background:#1a1a1a;color:#faf9f7;border:none;padding:16px 48px;font-size:14px;letter-spacing:.15em;cursor:pointer;border-radius:2px;transition:background .2s;}
+.start-btn:active{background:#333;}
+
+/* QUIZ */
+.quiz-wrap{max-width:680px;margin:0 auto;padding:1.5rem 1.25rem 2rem;}
+.prog-wrap{margin-bottom:2rem;}
+.prog-bar{height:1px;background:#e0ddd8;position:relative;}
+.prog-fill{height:100%;background:#c9a84c;transition:width .5s ease;}
+.prog-label{display:flex;justify-content:space-between;margin-top:8px;font-size:11px;color:#aaa;letter-spacing:.08em;}
+.q-text{font-size:20px;font-weight:300;color:#1a1a1a;line-height:1.6;margin-bottom:.5rem;letter-spacing:.02em;}
+.q-sub{font-size:12px;color:#aaa;letter-spacing:.1em;margin-bottom:1.75rem;}
+.opts{display:grid;gap:10px;margin-bottom:1.5rem;}
+.opts.grid2{grid-template-columns:1fr 1fr;}
+.opts.grid1{grid-template-columns:1fr;}
+@media(max-width:480px){.opts.grid2{grid-template-columns:1fr;}}
+.opt{background:#fff;border:1px solid #e8e4de;border-radius:4px;padding:14px 16px;cursor:pointer;font-size:14px;color:#1a1a1a;text-align:left;transition:all .15s;line-height:1.5;-webkit-appearance:none;}
+.opt:active{transform:scale(0.98);}
+.opt.sel-multi{border-color:#c9a84c;background:#fdf8ee;color:#7a5c1e;}
+.opt.sel-single{border-color:#1a1a1a;background:#1a1a1a;color:#faf9f7;}
+.opt.none-opt{grid-column:1/-1;}
+.opt-hint{font-size:11px;color:#bbb;margin-top:3px;}
+.opt.sel-multi .opt-hint{color:#c9a84c;}
+.opt.sel-single .opt-hint{color:rgba(255,255,255,.6);}
+.sel-count{font-size:12px;color:#c9a84c;letter-spacing:.06em;min-height:20px;margin-bottom:.5rem;}
+.nav{display:flex;justify-content:space-between;align-items:center;}
+.nav-back{background:none;border:none;font-size:13px;color:#aaa;cursor:pointer;padding:8px 0;letter-spacing:.08em;}
+.nav-next{background:#1a1a1a;color:#faf9f7;border:none;padding:13px 32px;font-size:13px;letter-spacing:.12em;cursor:pointer;border-radius:2px;transition:opacity .2s;}
+.nav-next:disabled{opacity:.3;}
+.nav-next.hidden{display:none;}
+
+/* RESULT */
+.result-wrap{max-width:680px;margin:0 auto;padding:1.5rem 1.25rem 3rem;}
+.result-header{text-align:center;padding:2rem 0 1.5rem;border-bottom:1px solid #e8e4de;margin-bottom:1.5rem;}
+.result-eyebrow{font-size:10px;letter-spacing:.25em;color:#c9a84c;margin-bottom:.75rem;}
+.result-title{font-size:22px;font-weight:300;color:#1a1a1a;line-height:1.5;letter-spacing:.04em;}
+.card{background:#fff;border:1px solid #e8e4de;border-radius:4px;padding:1.25rem;margin-bottom:1rem;}
+.card-label{font-size:10px;letter-spacing:.2em;color:#aaa;margin-bottom:1rem;}
+.axis-row{display:flex;align-items:center;gap:12px;margin-bottom:12px;}
+.axis-name{font-size:12px;color:#555;width:80px;flex-shrink:0;text-align:right;}
+.axis-track{flex:1;height:4px;background:#f0ede8;border-radius:2px;overflow:hidden;}
+.axis-fill{height:100%;border-radius:2px;transition:width .8s ease;}
+.axis-val{font-size:12px;font-weight:500;width:28px;text-align:right;flex-shrink:0;}
+.legend{display:flex;gap:16px;margin-top:12px;flex-wrap:wrap;}
+.leg{display:flex;align-items:center;gap:5px;font-size:11px;color:#aaa;}
+.leg-dot{width:6px;height:6px;border-radius:50%;}
+.good-card{background:#f7fbf8;border:1px solid #c8e6d0;border-radius:4px;padding:1.25rem;margin-bottom:1rem;}
+.good-label{font-size:10px;letter-spacing:.2em;color:#4a9b6b;margin-bottom:.75rem;}
+.good-item{font-size:13px;color:#2d6b45;line-height:1.8;padding:3px 0;}
+.up-card{background:#fdf8ee;border:1px solid #e8d5a0;border-radius:4px;padding:1.25rem;margin-bottom:1rem;}
+.up-label{font-size:10px;letter-spacing:.2em;color:#c9a84c;margin-bottom:.75rem;}
+.up-item{font-size:13px;color:#7a5c1e;line-height:1.8;padding:3px 0;}
+.perfect-card{background:#fff;border:1px solid #c9a84c;border-radius:4px;padding:1.5rem;margin-bottom:1rem;}
+.perfect-eyebrow{font-size:10px;letter-spacing:.2em;color:#c9a84c;margin-bottom:.75rem;}
+.perfect-heading{font-size:18px;font-weight:300;color:#1a1a1a;margin-bottom:.75rem;letter-spacing:.04em;}
+.perfect-body{font-size:13px;color:#555;line-height:1.9;}
+.stat-row{display:flex;gap:10px;margin:1.25rem 0;}
+.stat-box{flex:1;background:#faf9f7;border:1px solid #e8e4de;border-radius:4px;padding:12px;text-align:center;}
+.stat-num{font-size:22px;font-weight:300;color:#c9a84c;letter-spacing:.05em;}
+.stat-unit{font-size:11px;color:#aaa;margin-top:4px;line-height:1.4;}
+.plan-card{background:#fff;border:1px solid #e8e4de;border-radius:4px;padding:1.25rem;margin-bottom:1rem;}
+.plan-label{font-size:10px;letter-spacing:.2em;color:#aaa;margin-bottom:1rem;}
+.plan-item{margin-bottom:1rem;}
+.plan-tag{display:inline-block;font-size:10px;letter-spacing:.1em;padding:3px 10px;border-radius:2px;margin-bottom:6px;}
+.tag-m{background:#fdf8ee;color:#7a5c1e;}
+.tag-s{background:#f0faf5;color:#2d6b45;}
+.tag-b{background:#f2f0fd;color:#3d368a;}
+.plan-desc{font-size:13px;color:#555;line-height:1.7;}
+.combo-note{background:#f2f0fd;border-radius:4px;padding:10px 12px;margin:.75rem 0;font-size:12px;color:#3d368a;line-height:1.6;}
+.divider{height:1px;background:#e8e4de;margin:.5rem 0 1rem;}
+.prod-row{display:flex;justify-content:space-between;align-items:baseline;padding:9px 0;border-bottom:1px solid #f0ede8;font-size:13px;}
+.prod-row:last-of-type{border-bottom:none;}
+.prod-type-label{font-size:10px;letter-spacing:.15em;color:#aaa;margin-top:10px;margin-bottom:4px;}
+.prod-name{color:#1a1a1a;}
+.prod-price{color:#aaa;font-size:12px;flex-shrink:0;margin-left:8px;}
+.add-card{border:1px solid #e8e4de;border-radius:4px;padding:1.25rem;margin-bottom:.75rem;}
+.add-eyebrow{font-size:10px;letter-spacing:.2em;margin-bottom:.5rem;}
+.add-eyebrow.sc{color:#4a7db5;}
+.add-eyebrow.aq{color:#4a9b6b;}
+.add-title{font-size:14px;color:#1a1a1a;margin-bottom:.5rem;}
+.add-body{font-size:12px;color:#888;line-height:1.7;}
+.add-note{font-size:11px;color:#4a7db5;margin-top:.5rem;}
+.restart-wrap{text-align:center;margin-top:2rem;}
+.restart-btn{background:none;border:1px solid #e0ddd8;color:#aaa;padding:12px 32px;font-size:12px;letter-spacing:.12em;cursor:pointer;border-radius:2px;}
+</style>
+</head>
+<body>
+
+<!-- INTRO -->
+<div class="screen active" id="screen-intro">
+  <div class="intro-wrap">
+    <div class="logo">Kuu</div>
+    <div class="logo-sub">PREMIUM SPA SERIES</div>
+    <div class="intro-divider"></div>
+    <p class="intro-copy">6つの質問に答えるだけで<br>あなたの髪と頭皮の状態を分析し<br>ぴったりのケアをご提案します。</p>
+    <button class="start-btn" onclick="start()">診 断 ス タ ー ト</button>
+  </div>
+</div>
+
+<!-- QUIZ -->
+<div class="screen" id="screen-q">
+  <div class="quiz-wrap">
+    <div class="prog-wrap">
+      <div class="prog-bar"><div class="prog-fill" id="prog"></div></div>
+      <div class="prog-label"><span id="q-num"></span><span id="q-of"></span></div>
+    </div>
+    <div class="q-text" id="q-text"></div>
+    <div class="q-sub" id="q-sub"></div>
+    <div class="opts" id="opts"></div>
+    <div class="sel-count" id="sel-count"></div>
+    <div class="nav">
+      <button class="nav-back" id="btn-back" onclick="goBack()">← もどる</button>
+      <button class="nav-next hidden" id="btn-next" onclick="goNext()">次　へ →</button>
+    </div>
+  </div>
+</div>
+
+<!-- RESULT -->
+<div class="screen" id="screen-result">
+  <div class="result-wrap">
+    <div id="result-content"></div>
+    <div class="restart-wrap">
+      <button class="restart-btn" onclick="restart()">最初からやり直す</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const Qs=[
+  {
+    text:"頭皮で気になることを\nすべて選んでください",
+    multi:true,grid:true,hint:null,
+    opts:[
+      {label:"乾燥・つっぱり感",         sc:{dry:3,sebum:0,dmg:0,scalp:1,age:0}},
+      {label:"かゆみ・フケ",             sc:{dry:2,sebum:1,dmg:0,scalp:2,age:0}},
+      {label:"べたつき・皮脂が多い",      sc:{dry:0,sebum:3,dmg:0,scalp:1,age:0}},
+      {label:"においが気になる",          sc:{dry:0,sebum:3,dmg:0,scalp:2,age:0}},
+      {label:"毛穴の詰まり感",           sc:{dry:0,sebum:2,dmg:0,scalp:2,age:0}},
+      {label:"頭皮が固い・血行不良感",    sc:{dry:1,sebum:0,dmg:0,scalp:2,age:1}},
+      {label:"ハリ・弾力がなくなった",    sc:{dry:0,sebum:0,dmg:0,scalp:1,age:3}},
+      {label:"抜け毛が増えた",           sc:{dry:0,sebum:1,dmg:0,scalp:2,age:2}},
+      {label:"特に気になることはない",    sc:{dry:0,sebum:0,dmg:0,scalp:0,age:0},none:true}
+    ]
+  },
+  {
+    text:"髪で気になることを\nすべて選んでください",
+    multi:true,grid:true,hint:null,
+    opts:[
+      {label:"ごわつき",                 sc:{dry:2,sebum:0,dmg:1,scalp:0,age:0}},
+      {label:"パサつき・乾燥",           sc:{dry:3,sebum:0,dmg:1,scalp:0,age:0}},
+      {label:"まとまりがない",           sc:{dry:1,sebum:0,dmg:2,scalp:0,age:0}},
+      {label:"広がり・うねり",           sc:{dry:2,sebum:0,dmg:1,scalp:0,age:1}},
+      {label:"枝毛・切れ毛",            sc:{dry:1,sebum:0,dmg:3,scalp:0,age:0}},
+      {label:"絡まりやすい",            sc:{dry:1,sebum:0,dmg:2,scalp:0,age:0}},
+      {label:"ペタつく・ボリューム不足", sc:{dry:0,sebum:2,dmg:0,scalp:0,age:1}},
+      {label:"細くなった・ハリコシがない",sc:{dry:0,sebum:1,dmg:0,scalp:1,age:3}},
+      {label:"ツヤがない",              sc:{dry:2,sebum:0,dmg:2,scalp:0,age:0}},
+      {label:"カラーの色落ちが早い",     sc:{dry:0,sebum:0,dmg:3,scalp:0,age:0}},
+      {label:"特に気になることはない",   sc:{dry:0,sebum:0,dmg:0,scalp:0,age:0},none:true}
+    ]
+  },
+  {
+    text:"最近の生活で\n当てはまるものを選んでください",
+    multi:true,grid:false,hint:"複数選択できます",
+    opts:[
+      {label:"睡眠不足・熟睡できていない",          hint:"成長ホルモン不足で頭皮の回復力が下がる",sc:{dry:1,sebum:1,dmg:1,scalp:2,age:1}},
+      {label:"コーヒーが多い・水分をあまり飲まない", hint:"インナードライの原因になりやすい",sc:{dry:3,sebum:0,dmg:0,scalp:1,age:0}},
+      {label:"屋外が長い・スポーツをよくする",       hint:"紫外線・汗によるダメージが蓄積する",sc:{dry:1,sebum:1,dmg:2,scalp:1,age:0}},
+      {label:"ストレスを感じることが多い",           hint:"血行不良・皮脂分泌過多につながる",sc:{dry:0,sebum:2,dmg:1,scalp:2,age:0}},
+      {label:"特に当てはまるものはない",             hint:null,sc:{dry:0,sebum:0,dmg:0,scalp:0,age:0},none:true}
+    ]
+  },
+  {
+    text:"ヘアケアの習慣を\n教えてください",
+    multi:true,grid:false,hint:"複数選択できます",
+    opts:[
+      {label:"カラー・パーマを2〜3ヶ月に1回以上",hint:null,sc:{dry:1,sebum:0,dmg:3,scalp:0,age:0}},
+      {label:"毎日ヘアアイロン・コテを使う",       hint:null,sc:{dry:1,sebum:0,dmg:2,scalp:0,age:0}},
+      {label:"自然乾燥が多い",                    hint:"キューティクルが開いたまま就寝",sc:{dry:0,sebum:0,dmg:2,scalp:1,age:0}},
+      {label:"頭皮をしっかりケアしたことがない",   hint:null,sc:{dry:0,sebum:0,dmg:0,scalp:2,age:0}},
+      {label:"特に当てはまるものはない",           hint:null,sc:{dry:0,sebum:0,dmg:0,scalp:0,age:0},none:true}
+    ]
+  },
+  {
+    text:"シャンプー後の仕上がり、\nどちらが好みですか？",
+    multi:false,grid:false,hint:null,
+    opts:[
+      {label:"しっとり・重め・まとまり感がほしい",hint:null,sc:{dry:1,sebum:0,dmg:0,scalp:0,age:0}},
+      {label:"さらさら・軽め・ふんわりしたい",    hint:null,sc:{dry:0,sebum:1,dmg:0,scalp:0,age:0}},
+      {label:"どちらでもよい",                   hint:null,sc:{dry:0,sebum:0,dmg:0,scalp:0,age:0}}
+    ]
+  },
+  {
+    text:"最近、髪のハリ・コシが\n気になりますか？",
+    multi:false,grid:false,hint:null,
+    opts:[
+      {label:"かなり気になる。以前より明らかに細くなった",hint:null,sc:{dry:0,sebum:0,dmg:0,scalp:0,age:3}},
+      {label:"少し気になってきた",                       hint:null,sc:{dry:0,sebum:0,dmg:0,scalp:0,age:1}},
+      {label:"特に気になっていない",                      hint:null,sc:{dry:0,sebum:0,dmg:0,scalp:0,age:0}}
+    ]
+  }
+];
+
+let cur=0,answers=[],multiSel=[];
+let tot={dry:0,sebum:0,dmg:0,scalp:0,age:0};
+
+function start(){
+  document.getElementById('screen-intro').classList.remove('active');
+  document.getElementById('screen-q').classList.add('active');
+  renderQ();
+}
+
+function renderQ(){
+  const q=Qs[cur];
+  document.getElementById('q-num').textContent='Q '+(cur+1);
+  document.getElementById('q-of').textContent=(cur+1)+' / '+Qs.length;
+  document.getElementById('prog').style.width=Math.round(cur/Qs.length*100)+'%';
+  document.getElementById('q-text').textContent=q.text;
+  document.getElementById('q-sub').textContent=q.hint||'';
+  document.getElementById('btn-back').style.visibility=cur===0?'hidden':'visible';
+  document.getElementById('btn-next').className='nav-next hidden';
+  document.getElementById('sel-count').textContent='';
+  multiSel=q.multi&&answers[cur]?[...answers[cur]]:[];
+  const el=document.getElementById('opts');
+  el.className='opts '+(q.grid?'grid2':'grid1');
+  el.innerHTML='';
+  q.opts.forEach((o,i)=>{
+    const btn=document.createElement('button');
+    btn.className='opt'+(o.none?' none-opt':'');
+    const isSel=q.multi?multiSel.includes(i):answers[cur]===i;
+    if(isSel) btn.classList.add(q.multi?'sel-multi':'sel-single');
+    btn.innerHTML='<span>'+o.label+'</span>'+(o.hint?'<div class="opt-hint">'+o.hint+'</div>':'');
+    btn.onclick=()=>q.multi?toggleMulti(i,o):selectSingle(i);
+    el.appendChild(btn);
+  });
+  updateCount(q);
+}
+
+function updateCount(q){
+  if(!q.multi)return;
+  const noneIdx=q.opts.findIndex(x=>x.none);
+  const real=multiSel.filter(i=>i!==noneIdx);
+  document.getElementById('sel-count').textContent=(!multiSel.includes(noneIdx)&&real.length>0)?real.length+'個選択中':'';
+}
+
+function selectSingle(i){
+  answers[cur]=i;
+  document.querySelectorAll('.opt').forEach((b,idx)=>{b.classList.remove('sel-single');if(idx===i)b.classList.add('sel-single');});
+  document.getElementById('btn-next').className='nav-next';
+}
+
+function toggleMulti(i,o){
+  const q=Qs[cur];
+  const noneIdx=q.opts.findIndex(x=>x.none);
+  if(o.none){multiSel=multiSel.includes(i)?[]:[i];}
+  else{
+    if(multiSel.includes(noneIdx))multiSel=multiSel.filter(x=>x!==noneIdx);
+    if(multiSel.includes(i))multiSel=multiSel.filter(x=>x!==i);
+    else multiSel.push(i);
+  }
+  answers[cur]=[...multiSel];
+  document.querySelectorAll('.opt').forEach((b,idx)=>b.classList.toggle('sel-multi',multiSel.includes(idx)));
+  document.getElementById('btn-next').className=multiSel.length>0?'nav-next':'nav-next hidden';
+  updateCount(q);
+}
+
+function goNext(){
+  if(answers[cur]===undefined||(Array.isArray(answers[cur])&&answers[cur].length===0))return;
+  cur++;
+  if(cur>=Qs.length)calcResult();
+  else renderQ();
+}
+
+function goBack(){if(cur>0){cur--;renderQ();}}
+
+function calcResult(){
+  tot={dry:0,sebum:0,dmg:0,scalp:0,age:0};
+  answers.forEach((ans,qi)=>{
+    const idxs=Array.isArray(ans)?ans:[ans];
+    idxs.forEach(i=>{const sc=Qs[qi].opts[i].sc;Object.keys(tot).forEach(k=>tot[k]+=sc[k]);});
+  });
+  showResult();
+}
+
+function pct(v,max){return Math.round(Math.min(v/max*100,100));}
+function barColor(p){return p>=70?'#c0392b':p>=40?'#c9a84c':'#4a9b6b';}
+
+function showResult(){
+  document.getElementById('screen-q').classList.remove('active');
+  document.getElementById('screen-result').classList.add('active');
+
+  const axes=[
+    {name:'頭皮環境',key:'scalp',val:pct(tot.scalp,16)},
+    {name:'乾燥度',  key:'dry',  val:pct(tot.dry,18)},
+    {name:'皮脂',   key:'sebum',val:pct(tot.sebum,14)},
+    {name:'ダメージ',key:'dmg',  val:pct(tot.dmg,18)},
+    {name:'エイジング',key:'age',val:pct(tot.age,12)}
+  ];
+
+  const goodAxes=axes.filter(a=>a.val<40);
+  const upAxes=axes.filter(a=>a.val>=40).sort((a,b)=>b.val-a.val);
+  const isAllGood=axes.every(a=>a.val<40);
+
+  let shampoo=tot.dry>=5?'M':tot.sebum>=5&&tot.dry<4?'S':'either';
+  let treat=tot.dmg>=5||tot.dry>=5?'M':tot.sebum>=5&&tot.dmg<4?'S':'either';
+  const isCombo=shampoo==='S'&&treat==='M';
+  const addScalp=pct(tot.scalp,16)>=45;
+  const addAqua=pct(tot.age,12)>=40;
+
+  const goodCopy={scalp:'頭皮環境はとても良い状態です',dry:'水分バランスが良好に保たれています',sebum:'皮脂バランスが整っています',dmg:'髪へのダメージが少ない状態です',age:'ハリ・コシはしっかり保たれています'};
+  const upCopy={scalp:'頭皮環境をさらに整えると、髪の土台がより強くなります',dry:'水分補給をプラスすると、しっとり感がもう一段階アップします',sebum:'皮脂バランスを整えると、頭皮の調子がさらに安定します',dmg:'ダメージケアをプラスすると、指通りとツヤがさらに際立ちます',age:'エイジングケアをプラスすると、ハリ・コシがよみがえります'};
+
+  const sCopy={M:{tag:'シャンプー：MOISTURE',tc:'tag-m',text:'乾燥しやすい頭皮には洗浄力を抑えたMOISTUREが最適です。水を一切使わず70%コラーゲンエキスで洗うため、必要な皮脂を残しながら潤いをキープできます。'},S:{tag:'シャンプー：SMOOTH',tc:'tag-s',text:'皮脂が多めの頭皮にはSMOOTHの洗浄力が効果的です。アゼライン酸が皮脂バランスを整え、においやベタつきをすっきりさせます。'},either:{tag:'シャンプー：どちらも◎',tc:'tag-b',text:'お好みの仕上がりや香りで選んでいただけます。サシェでお試しから始めるのもおすすめです。'}};
+  const tCopy={M:{tag:'トリートメント：MOISTURE',tc:'tag-m',text:'ダメージ・乾燥が気になる髪にはMOISTUREトリートメントを。アルガンオイル・加水分解シルク配合で、傷んだキューティクルを内側から補修します。'},S:{tag:'トリートメント：SMOOTH',tc:'tag-s',text:'細くてペタつきやすい髪にはSMOOTHトリートメントを。軽い仕上がりでボリュームを損なわず、するんとなめらかな指通りへ。'},either:{tag:'トリートメント：どちらも◎',tc:'tag-b',text:'仕上がりの好みで選んでいただけます。しっとり派はMOISTURE、さらさら派はSMOOTHがおすすめです。'}};
+
+  const sortedAxes=[...goodAxes,...upAxes];
+  const barsHtml=sortedAxes.map(a=>`<div class="axis-row"><span class="axis-name">${a.name}</span><div class="axis-track"><div class="axis-fill" style="width:${a.val}%;background:${barColor(a.val)};"></div></div><span class="axis-val" style="color:${barColor(a.val)};">${a.val}</span></div>`).join('');
+
+  const sc=sCopy[shampoo],tc=tCopy[treat];
+  const sName=shampoo==='M'?'Kuu Shampoo MOISTURE':shampoo==='S'?'Kuu Shampoo SMOOTH':'Kuu Shampoo（MOISTURE / SMOOTH）';
+  const tName=treat==='M'?'Kuu Treatment MOISTURE':treat==='S'?'Kuu Treatment SMOOTH':'Kuu Treatment（MOISTURE / SMOOTH）';
+  const sPrice=shampoo==='either'?'¥6,930〜':'¥6,930';
+  const tPrice=treat==='either'?'¥6,930〜':'¥6,930';
+
+  let addHtml='';
+  if(addScalp)addHtml+=`<div class="add-card"><div class="add-eyebrow sc">さらに完璧な頭皮環境へ</div><div class="add-title">Scalp Cleansing -CLAY- ＋ Scalp Treatment -BIOME-</div><div class="add-body">シャンプー前にCLAYで毛穴の皮脂汚れを除去し、シャンプー後にBIOMEで頭皮環境を修復。ルーティンに加えるだけでプロのヘッドスパ仕上がりに。<div class="add-note">2025年11月発売予定 — スタッフにお声がけください</div></div></div>`;
+  if(addAqua)addHtml+=`<div class="add-card"><div class="add-eyebrow aq">ハリ・コシをもっと引き出すなら</div><div class="add-title">Kuu Aqua Free Series</div><div class="add-body">エイジング毛（細毛・くせ毛・ハリコシ低下）に特化したシリーズ。香りのバリエーションが豊富で、少量サイズから気軽にお試しいただけます。</div></div>`;
+
+  let html='';
+  if(isAllGood){
+    html=`
+      <div class="result-header">
+        <div class="result-eyebrow">診断結果</div>
+        <div class="result-title">今のケア、しっかりできています。</div>
+      </div>
+      <div class="card"><div class="card-label">スコア</div>${barsHtml}<div class="legend"><div class="leg"><div class="leg-dot" style="background:#4a9b6b;"></div>良好</div></div></div>
+      <div class="perfect-card">
+        <div class="perfect-eyebrow">次のステップへ</div>
+        <div class="perfect-heading">だからこそ、成分の質にこだわってみませんか。</div>
+        <div class="perfect-body">すべてのスコアが良好な状態です。日頃から丁寧にケアされているのが数字に表れています。</div>
+        <div class="stat-row">
+          <div class="stat-box"><div class="stat-num">70%</div><div class="stat-unit">市販シャンプーの<br>水分量</div></div>
+          <div class="stat-box"><div class="stat-num">0%</div><div class="stat-unit">Kuuシャンプーの<br>水分量</div></div>
+          <div class="stat-box"><div class="stat-num">70%</div><div class="stat-unit">加水分解コラーゲン<br>配合量</div></div>
+        </div>
+        <div class="perfect-body">水の代わりに加水分解コラーゲンエキスを使用。洗うたびに補修・保湿が同時にできる、まったく新しい感覚のシャンプーです。今の良い状態を保ちながら、髪をもう一段階上のレベルへ。</div>
+      </div>`;
+  } else {
+    const goodHtml=goodAxes.length>0?`<div class="good-card"><div class="good-label">すでに良い状態のところ</div>${goodAxes.slice(0,2).map(a=>`<div class="good-item">— ${goodCopy[a.key]}</div>`).join('')}</div>`:'';
+    const upHtml=upAxes.length>0?`<div class="up-card"><div class="up-label">ここをプラスするともっと完璧に</div>${upAxes.slice(0,2).map(a=>`<div class="up-item">+ ${upCopy[a.key]}</div>`).join('')}</div>`:'';
+    html=`
+      <div class="result-header">
+        <div class="result-eyebrow">診断結果</div>
+        <div class="result-title">あなたの髪と頭皮の<br>カルテができました。</div>
+      </div>
+      <div class="card"><div class="card-label">スコア</div>${barsHtml}<div class="legend"><div class="leg"><div class="leg-dot" style="background:#4a9b6b;"></div>良好</div><div class="leg"><div class="leg-dot" style="background:#c9a84c;"></div>もう少し</div><div class="leg"><div class="leg-dot" style="background:#c0392b;"></div>重点ケアを</div></div></div>
+      ${goodHtml}${upHtml}`;
+  }
+
+  html+=`
+    <div class="plan-card">
+      <div class="plan-label">おすすめのケアプラン</div>
+      <div class="plan-item"><div class="plan-tag ${sc.tc}">${sc.tag}</div><div class="plan-desc">${sc.text}</div></div>
+      <div class="plan-item"><div class="plan-tag ${tc.tc}">${tc.tag}</div><div class="plan-desc">${tc.text}</div></div>
+      ${isCombo?'<div class="combo-note">シャンプーとトリートメントを別タイプにする組み合わせです。洗浄はSMOOTHで軽やかに、補修はMOISTUREでしっかり、というバランス設計です。</div>':''}
+      <div class="divider"></div>
+      <div class="prod-type-label">シャンプー</div>
+      <div class="prod-row"><span class="prod-name">${sName}</span><span class="prod-price">${sPrice}</span></div>
+      <div class="prod-type-label">トリートメント</div>
+      <div class="prod-row"><span class="prod-name">${tName}</span><span class="prod-price">${tPrice}</span></div>
+      <div style="padding-top:10px;font-size:11px;color:#bbb;line-height:1.7;">リフィル：単品¥5,940 / 定期¥5,346<br>セット定期：¥11,000 / 月</div>
+    </div>
+    ${addHtml}`;
+
+  document.getElementById('result-content').innerHTML=html;
+  window.scrollTo(0,0);
+}
+
+function restart(){
+  cur=0;answers=[];multiSel=[];tot={dry:0,sebum:0,dmg:0,scalp:0,age:0};
+  document.getElementById('screen-result').classList.remove('active');
+  document.getElementById('screen-intro').classList.add('active');
+  window.scrollTo(0,0);
+}
+</script>
+</body>
+</html>
